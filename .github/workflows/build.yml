@@ -25,7 +25,7 @@ jobs:
         env:
           WANT: ${{ github.event_name == 'push' && 'all' || inputs.targets }}
         run: |
-          m=$(jq -c --arg w ",$WANT," '[.[] | select($w == ",all," or ($w | contains("," + .target + ",")))]' targets.json)
+          m=$(jq -c --arg w ",$WANT," '[.[] | select(.target as $t | $w == ",all," or ($w | contains("," + $t + ",")))]' targets.json)
           echo "matrix={\"include\":$m}" >> "$GITHUB_OUTPUT"
           echo "$m"
 

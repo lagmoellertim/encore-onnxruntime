@@ -8,7 +8,7 @@ targets, with the same version, patches and Dawn revision everywhere:
 | `aarch64-apple-darwin` | CPU, WebGPU (Metal), CoreML | `macos-15` |
 | `x86_64-apple-darwin` | CPU, WebGPU (Metal), CoreML | `macos-15-intel` |
 | `x86_64-pc-windows-msvc` | CPU, WebGPU (D3D12) | `windows-2025` |
-| `aarch64-pc-windows-msvc` | CPU, WebGPU (D3D12) | `windows-2025` (cross-compiled) |
+| `aarch64-pc-windows-msvc` | CPU, WebGPU (D3D12) | `windows-11-arm` (native; cross-compiling breaks the DirectX Shader Compiler build) |
 | `x86_64-unknown-linux-gnu` | CPU, WebGPU (Vulkan) | `ubuntu-24.04` |
 | `aarch64-unknown-linux-gnu` | CPU, WebGPU (Vulkan) | `ubuntu-24.04-arm` |
 

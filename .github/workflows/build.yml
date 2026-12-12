@@ -76,6 +76,8 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ matrix.name }}
+          # ccache's own checked binary: Homebrew builds it from source on Intel macOS
+          install: binary
           # seven builds share the repository's 10 GB Actions cache
           max-size: 1200M
       - uses: denoland/setup-deno@v2

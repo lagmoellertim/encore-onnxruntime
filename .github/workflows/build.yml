@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "Comma-separated targets to build, or 'all'"
+        description: "Comma-separated names from targets.json, or 'all' (all but experimental ones)"
         default: all
 
 permissions:
@@ -25,12 +25,12 @@ jobs:
         env:
           WANT: ${{ github.event_name == 'push' && 'all' || inputs.targets }}
         run: |
-          m=$(jq -c --arg w ",$WANT," '[.[] | select(.target as $t | $w == ",all," or ($w | contains("," + $t + ",")))]' targets.json)
+          m=$(jq -c --arg w ",$WANT," '[.[] | .name //= .target | select(.name as $n | ($w == ",all," and (.experimental | not)) or ($w | contains("," + $n + ",")))]' targets.json)
           echo "matrix={\"include\":$m}" >> "$GITHUB_OUTPUT"
           echo "$m"
 
   build:
-    name: ${{ matrix.target }}
+    name: ${{ matrix.name }}
     needs: plan
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 300
@@ -71,16 +71,16 @@ jobs:
         with:
           deno-version: v2.x
       - name: Build
-        run: deno run -A src/build.ts -t ${{ matrix.target }} ${{ matrix.args }}
+        run: deno run -A src/build.ts -t ${{ matrix.target }} -n ${{ matrix.name }} ${{ matrix.args }}
       - name: Attest
         if: github.event_name == 'push'
         uses: actions/attest-build-provenance@v3
         with:
-          subject-path: dist/onnxruntime-${{ matrix.target }}.tgz
+          subject-path: dist/onnxruntime-${{ matrix.name }}.tgz
       - uses: actions/upload-artifact@v5
         with:
-          name: onnxruntime-${{ matrix.target }}
-          path: dist/onnxruntime-${{ matrix.target }}.tgz
+          name: onnxruntime-${{ matrix.name }}
+          path: dist/onnxruntime-${{ matrix.name }}.tgz
           if-no-files-found: error
 
   release:

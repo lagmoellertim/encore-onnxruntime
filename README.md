@@ -44,6 +44,13 @@ ONNX Runtime 1.31).
   (about 15 GB of disk while building). See `targets.json` for the
   other targets' arguments.
 
+## Experimental builds
+
+Entries in `targets.json` with `"experimental": true` are left out of `all` and of releases;
+build them by name. `aarch64-apple-darwin-static-dawn` compiles Dawn into the static library
+(`--static-dawn`) instead of shipping it as a shared library, to find out whether that links and
+runs. A program linking it also links the Metal, QuartzCore and IOSurface frameworks itself.
+
 ## Patches
 
 `src/patches/all/*.patch` is applied in name order to every build. The current set is pyke's; the

@@ -28,6 +28,8 @@ await new Command()
 	.option('-A, --arch <arch:target-arch>', 'Target architecture', { default: 'x86_64' })
 	.option('--webgpu', 'Enable the WebGPU execution provider (builds Dawn)')
 	.option('--coreml', 'Enable the CoreML execution provider (macOS)')
+	.option('--static-dawn', 'Compile Dawn into the static library instead of a shared library', { depends: [ 'webgpu' ] })
+	.option('-n, --name <name:string>', 'Archive name, default: the target')
 	.option('-N, --ninja', 'Build with Ninja')
 	.option('--vs2026', 'Use the Visual Studio 2026 generator')
 	.option('--debug', 'Debug build')
@@ -93,7 +95,7 @@ await new Command()
 			args.push('-Donnxruntime_USE_WEBGPU=ON');
 			args.push('-Donnxruntime_ENABLE_DELAY_LOADING_WIN_DLLS=OFF');
 			args.push('-Donnxruntime_USE_EXTERNAL_DAWN=OFF');
-			args.push('-Donnxruntime_BUILD_DAWN_SHARED_LIBRARY=ON');
+			args.push(`-Donnxruntime_BUILD_DAWN_SHARED_LIBRARY=${options.staticDawn ? 'OFF' : 'ON'}`);
 		}
 
 		// The static CRT would clash with Rust's default (dynamic) one.
@@ -151,12 +153,13 @@ await new Command()
 			target: options.target,
 			onnxruntime: ort,
 			webgpu: !!options.webgpu,
+			staticDawn: !!options.staticDawn,
 			coreml: !!options.coreml,
 			patches
 		}, null, '\t') + '\n');
 
 		await Deno.mkdir(join(root, 'dist'), { recursive: true });
-		const archive = join(root, 'dist', `onnxruntime-${options.target}.tgz`);
+		const archive = join(root, 'dist', `onnxruntime-${options.name ?? options.target}.tgz`);
 		await $`tar -czf ${archive} -C ${pkg} .`;
 		console.log(`wrote ${archive}`);
 		console.log((await $`ls -la ${pkg}`.text()));

@@ -75,8 +75,16 @@ await new Command()
 			env.CC = 'clang-21';
 			env.CXX = 'clang++-21';
 		} else if (platform === 'win32') {
-			args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
-			args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
+			if (options.ninja) {
+				// Ninja with MSVC from a developer prompt (CI: ilammy/msvc-dev-cmd), so ccache can wrap cl.
+				env.CC = 'cl';
+				env.CXX = 'cl';
+				// Debug info in the objects, not a shared PDB, which ccache can't cache.
+				args.push('-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded');
+			} else {
+				args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
+				args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
+			}
 			if (options.arch === 'aarch64' && hostArch !== 'arm64') {
 				args.push('-Donnxruntime_CROSS_COMPILING=ON');
 				compilerFlags.push('-D_SILENCE_ALL_CXX23_DEPRECATION_WARNINGS');
@@ -115,8 +123,9 @@ await new Command()
 		// No global AVX2 (pyke builds with -march=x86-64-v3 / /arch:AVX2): MLAS picks AVX2 and
 		// AVX-512 kernels at run time, and the rest of the build stays runnable on older x86_64 CPUs.
 
-		// ccache (CI sets it up on macOS and Linux; MSBuild on Windows can't use a compiler launcher).
-		if (platform !== 'win32' && (await $`ccache --version`.quiet().noThrow()).code === 0) {
+		// ccache when it is installed (CI sets it up). MSBuild can't use a compiler launcher, so on
+		// Windows only with Ninja.
+		if ((platform !== 'win32' || options.ninja) && (await $`ccache --version`.quiet().noThrow()).code === 0) {
 			args.push('-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache');
 		}
 
@@ -124,8 +133,7 @@ await new Command()
 			args.push(`-DCMAKE_C_FLAGS=${compilerFlags.join(' ')}`);
 			args.push(`-DCMAKE_CXX_FLAGS=${compilerFlags.join(' ')}`);
 		}
-		// MSBuild is needed for ARM64 Windows (Ninja there needs a cross toolchain setup).
-		if (options.ninja && platform !== 'win32') {
+		if (options.ninja) {
 			args.push('-G', 'Ninja');
 		}
 

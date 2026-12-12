@@ -67,12 +67,17 @@ jobs:
       - name: Remove Strawberry patch.exe
         if: runner.os == 'Windows'
         run: if (Test-Path C:/Strawberry/c/bin/patch.exe) { del C:/Strawberry/c/bin/patch.exe }
+      - name: MSVC developer prompt
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ startsWith(matrix.target, 'aarch64') && 'arm64' || 'x64' }}
       - name: Compiler cache
-        if: runner.os != 'Windows'
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: ${{ matrix.name }}
-          max-size: 1500M
+          # seven builds share the repository's 10 GB Actions cache
+          max-size: 1200M
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

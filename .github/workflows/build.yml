@@ -15,9 +15,23 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: pick
+        env:
+          WANT: ${{ github.event_name == 'push' && 'all' || inputs.targets }}
+        run: |
+          m=$(jq -c --arg w ",$WANT," '[.[] | select($w == ",all," or ($w | contains("," + .target + ",")))]' targets.json)
+          echo "matrix={\"include\":$m}" >> "$GITHUB_OUTPUT"
+          echo "$m"
+
   build:
     name: ${{ matrix.target }}
-    if: github.event_name == 'push' || inputs.targets == 'all' || contains(format(',{0},', inputs.targets), format(',{0},', matrix.target))
+    needs: plan
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 300
     permissions:
@@ -26,26 +40,7 @@ jobs:
       attestations: write
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            args: "-A aarch64 -N --webgpu --coreml"
-            runs-on: macos-15
-          - target: x86_64-apple-darwin
-            args: "-A x86_64 -N --webgpu --coreml"
-            runs-on: macos-15-intel
-          - target: x86_64-pc-windows-msvc
-            args: "-A x86_64 --webgpu --vs2026"
-            runs-on: windows-2025
-          - target: aarch64-pc-windows-msvc
-            args: "-A aarch64 --webgpu --vs2026"
-            runs-on: windows-2025
-          - target: x86_64-unknown-linux-gnu
-            args: "-A x86_64 -N --webgpu"
-            runs-on: ubuntu-24.04
-          - target: aarch64-unknown-linux-gnu
-            args: "-A aarch64 -N --webgpu"
-            runs-on: ubuntu-24.04-arm
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Free disk space
         if: runner.os == 'Linux'

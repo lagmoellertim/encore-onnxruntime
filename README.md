@@ -41,7 +41,7 @@ ONNX Runtime 1.31).
 - **Test build:** run the Build workflow by hand (all targets or a comma-separated list); the
   archives are kept as workflow artifacts and nothing is published.
 - **Locally:** `deno run -A src/build.ts -t aarch64-apple-darwin -A aarch64 -N --webgpu --coreml`
-  (about 15 GB of disk while building). See the matrix in `.github/workflows/build.yml` for the
+  (about 15 GB of disk while building). See `targets.json` for the
   other targets' arguments.
 
 ## Patches

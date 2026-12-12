@@ -1,145 +1,116 @@
-name: Build All Targets
+name: Build
 
+# A tag v<onnxruntime version>-encore.<n> builds all targets and publishes a release.
+# Run by hand to build without publishing (the archives are kept as workflow artifacts).
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
-      onnxruntime-version:
-        type: string
-        description: "ONNX Runtime version (e.g. 1.18.0)"
-        required: true
+      targets:
+        description: "Comma-separated targets to build, or 'all'"
+        default: all
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    uses: ./.github/workflows/build-runner.yml
-
+    name: ${{ matrix.target }}
+    if: github.event_name == 'push' || inputs.targets == 'all' || contains(format(',{0},', inputs.targets), format(',{0},', matrix.target))
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          # desktop CPU
-          - target: aarch64-unknown-linux-gnu
-            args: "-A aarch64 -N"
-            static: true
-            feature-set: none
-            runs-on: ubuntu-24.04
-          - target: x86_64-unknown-linux-gnu
-            args: "-N"
-            static: true
-            feature-set: none
-            runs-on: ubuntu-24.04
           - target: aarch64-apple-darwin
-            args: "--coreml -A aarch64 -N"
-            static: true
-            feature-set: coreml
+            args: "-A aarch64 -N --webgpu --coreml"
             runs-on: macos-15
-          - target: aarch64-pc-windows-msvc
-            args: "-A aarch64"
-            static: true
-            feature-set: none
-            runs-on: windows-2022
+          - target: x86_64-apple-darwin
+            args: "-A x86_64 -N --webgpu --coreml"
+            runs-on: macos-15-intel
           - target: x86_64-pc-windows-msvc
-            args: ""
-            static: true
-            feature-set: none
-            runs-on: windows-2022
-
-          # CUDA + TensorRT + NVRTX
-          - target: x86_64-unknown-linux-gnu
-            args: "--cuda=13 --trt --nvrtx -N"
-            static: true
-            feature-set: cuda13,tensorrt,nvrtx
-            cuda-version: "13.2.0"
-            runs-on: ubuntu-24.04
-          - target: aarch64-unknown-linux-gnu
-            args: "-A aarch64 --cuda=13 --trt --nvrtx -N"
-            static: true
-            feature-set: cuda13,tensorrt,nvrtx
-            cuda-version: "13.2.0"
-            runs-on: ubuntu-24.04-arm
-          - target: x86_64-pc-windows-msvc
-            args: "--cuda=13 --trt --nvrtx"
-            static: true
-            feature-set: cuda13,tensorrt,nvrtx
-            cuda-version: "13.2.0"
-            runs-on: windows-2022
-
-          # WebGPU
-          - target: x86_64-unknown-linux-gnu
-            args: "--webgpu -N"
-            static: true
-            feature-set: webgpu
-            runs-on: ubuntu-24.04
-          - target: x86_64-pc-windows-msvc
-            args: "--webgpu --vs2026"
-            static: true
-            feature-set: webgpu
+            args: "-A x86_64 --webgpu --vs2026"
             runs-on: windows-2025
-          - target: aarch64-apple-darwin
-            args: "--coreml -A aarch64 -N --webgpu"
-            static: true
-            feature-set: coreml,webgpu
-            runs-on: macos-15
-
-          # mobile
-          - target: aarch64-apple-ios
-            args: "-A aarch64 --iphoneos --coreml -N"
-            static: true
-            feature-set: coreml
-            runs-on: macos-15
-          - target: aarch64-apple-ios-sim
-            args: "-A aarch64 --iphonesimulator --coreml -N"
-            static: true
-            feature-set: coreml
-            runs-on: macos-15
-          - target: aarch64-linux-android
-            args: "-A aarch64 --android --nnapi -N"
-            static: true
-            feature-set: nnapi
-            runs-on: ubuntu-24.04
-          - target: x86_64-linux-android
-            args: "-A x86_64 --android --nnapi -N"
-            static: true
-            feature-set: nnapi
-            runs-on: ubuntu-24.04
-
-          # standalone NVRTX
+          - target: aarch64-pc-windows-msvc
+            args: "-A aarch64 --webgpu --vs2026"
+            runs-on: windows-2025
           - target: x86_64-unknown-linux-gnu
-            args: "--nvrtx -N"
-            static: true
-            feature-set: nvrtx
-            cuda-version: "13.2.0"
+            args: "-A x86_64 -N --webgpu"
             runs-on: ubuntu-24.04
-          - target: x86_64-pc-windows-msvc
-            args: "--nvrtx"
-            static: true
-            feature-set: nvrtx
-            cuda-version: "13.2.0"
-            runs-on: windows-2022
+          - target: aarch64-unknown-linux-gnu
+            args: "-A aarch64 -N --webgpu"
+            runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android /usr/share/dotnet
+          sudo docker image prune --all --force || true
+          df -h /
+      - uses: actions/checkout@v5
+      - uses: egor-tensin/setup-clang@v2.3
+        if: runner.os == 'Linux'
+        with:
+          version: 21
+      - name: Install Ninja
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Pin CMake 3.31.6
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # https://github.com/actions/runner-images/issues/11926 (as in pyke's ort-artifacts)
+          brew uninstall cmake || true
+          tap_name="local/pinned"
+          brew tap-new --no-git "$tap_name" >/dev/null
+          dir="$(brew --repo "$tap_name")/Formula"
+          mkdir -p "$dir"
+          curl -fsSL "https://raw.githubusercontent.com/Homebrew/homebrew-core/b4e46db74e74a8c1650b38b1da222284ce1ec5ce/Formula/c/cmake.rb" -o "$dir/cmake.rb"
+          brew install "$tap_name/cmake"
+          brew list ninja >/dev/null 2>&1 || brew install ninja
+      - name: Remove Strawberry patch.exe
+        if: runner.os == 'Windows'
+        run: if (Test-Path C:/Strawberry/c/bin/patch.exe) { del C:/Strawberry/c/bin/patch.exe }
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Build
+        run: deno run -A src/build.ts -t ${{ matrix.target }} ${{ matrix.args }}
+      - name: Attest
+        if: github.event_name == 'push'
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/onnxruntime-${{ matrix.target }}.tgz
+      - uses: actions/upload-artifact@v5
+        with:
+          name: onnxruntime-${{ matrix.target }}
+          path: dist/onnxruntime-${{ matrix.target }}.tgz
+          if-no-files-found: error
 
-          # AMD MIGraphX
-          - target: x86_64-unknown-linux-gnu
-            args: "--migraphx -N"
-            static: true
-            feature-set: migraphx
-            runs-on: ubuntu-24.04
-
-          # Intel OpenVINO
-          - target: x86_64-unknown-linux-gnu
-            args: "--openvino -N"
-            static: true
-            feature-set: openvino
-            runs-on: ubuntu-24.04
-          - target: x86_64-pc-windows-msvc
-            args: "--openvino"
-            static: true
-            feature-set: openvino
-            runs-on: windows-2022
-
-    with:
-      onnxruntime-version: ${{ inputs.onnxruntime-version }}
-      target: ${{ matrix.target }}
-      args: ${{ matrix.args }}
-      static: ${{ matrix.static }}
-      feature-set: ${{ matrix.feature-set }}
-      cuda-version: ${{ matrix.cuda-version }}
-      runs-on: ${{ matrix.runs-on }}
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum *.tgz | tee SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.tgz dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "ONNX Runtime built for Encore. See versions.json and src/patches at this tag."

@@ -20,8 +20,6 @@
     "jsr:@std/path@0.221.0": "0.221.0",
     "jsr:@std/path@^1.1.4": "1.1.4",
     "jsr:@std/streams@0.221.0": "0.221.0",
-    "jsr:@std/streams@^1.0.17": "1.0.17",
-    "jsr:@std/tar@~0.1.10": "0.1.10",
     "jsr:@std/text@~1.0.7": "1.0.17"
   },
   "jsr": {
@@ -58,7 +56,7 @@
         "jsr:@std/fs@0.221.0",
         "jsr:@std/io@0.221.0",
         "jsr:@std/path@0.221.0",
-        "jsr:@std/streams@0.221.0"
+        "jsr:@std/streams"
       ]
     },
     "@david/which@0.4.1": {
@@ -118,15 +116,6 @@
         "jsr:@std/io@0.221"
       ]
     },
-    "@std/streams@1.0.17": {
-      "integrity": "7859f3d9deed83cf4b41f19223d4a67661b3d3819e9fc117698f493bf5992140"
-    },
-    "@std/tar@0.1.10": {
-      "integrity": "6bf907f3a4bc8bfef42973ba132d946756a6161ef6b914a9e1c06debe664db17",
-      "dependencies": [
-        "jsr:@std/streams@^1.0.17"
-      ]
-    },
     "@std/text@1.0.17": {
       "integrity": "4b2c4ef67ae5b6c1dfd447c81c83a43718f52e3c7e748d8b33f694aba9895f95"
     }
@@ -136,8 +125,7 @@
       "jsr:@cliffy/command@^1.0.0-rc.4",
       "jsr:@david/dax@0.41",
       "jsr:@std/fs@^1.0.22",
-      "jsr:@std/path@^1.1.4",
-      "jsr:@std/tar@~0.1.10"
+      "jsr:@std/path@^1.1.4"
     ]
   }
 }

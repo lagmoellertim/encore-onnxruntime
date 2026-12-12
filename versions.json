@@ -1,0 +1,8 @@
+{
+	"onnxruntime": {
+		"version": "1.31.0",
+		"tag": "v1.31.0",
+		"commit": "402979ac1bef89dcd55add41eaa7277c407599eb"
+	},
+	"macosDeploymentTarget": "13.0"
+}

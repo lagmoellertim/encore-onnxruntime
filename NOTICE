@@ -1,0 +1,9 @@
+encore-onnxruntime
+Build scripts derived from pyke's ort-artifacts (https://github.com/pykeio/ort-artifacts),
+Copyright pyke.io, licensed under the Apache License 2.0 (see LICENSE).
+Changes: trimmed to the CPU, WebGPU and CoreML execution providers, pinned versions in
+versions.json, plain .tgz packaging with licence notices, one workflow for six targets.
+
+The release archives contain ONNX Runtime (MIT, Copyright Microsoft Corporation) and Dawn
+(BSD-3-Clause, Copyright The Dawn & Tint Authors); their licences and third-party notices are
+in each archive's licenses/ folder.

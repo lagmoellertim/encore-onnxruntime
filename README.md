@@ -51,7 +51,8 @@ repository's 10 GB), so a rebuild after a small change mostly reuses the previou
 build still saves what it compiled. macOS and Linux build with Ninja and ccache as the compiler
 launcher. Windows builds with Visual Studio's generator on both architectures (with Ninja,
 KleidiAI's assembly reaches `armasm64` unpreprocessed), and MSBuild uses a copy of ccache named
-`cl.exe` as its compiler; debug info is embedded in the objects.
+`cl.exe` as its compiler. Release builds carry no debug info (with it in every object the
+bundled Windows library passes `lib.exe`'s 4 GB limit).
 
 ## Experimental builds
 

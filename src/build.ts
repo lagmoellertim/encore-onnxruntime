@@ -79,8 +79,8 @@ await new Command()
 			// armasm64 unpreprocessed (and with /arch:armv8.2, which it rejects).
 			args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
 			args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
-			// Debug info in the objects, not a shared PDB, which ccache can't cache.
-			args.push('-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded');
+			// No debug info (ONNX Runtime's default for Release): a shared PDB would defeat ccache, and
+			// debug info in every object makes the bundled library pass lib.exe's 4 GB limit.
 			if (options.arch === 'aarch64' && hostArch !== 'arm64') {
 				args.push('-Donnxruntime_CROSS_COMPILING=ON');
 				compilerFlags.push('-D_SILENCE_ALL_CXX23_DEPRECATION_WARNINGS');
@@ -128,7 +128,7 @@ await new Command()
 				const clDir = join(root, 'artifact', 'ccache-cl');
 				await Deno.mkdir(clDir, { recursive: true });
 				await Deno.copyFile(ccache, join(clDir, 'cl.exe'));
-				args.push(`-DCMAKE_VS_GLOBALS=CLToolExe=cl.exe;CLToolPath=${clDir};TrackFileAccess=false;UseMultiToolTask=true;DebugInformationFormat=OldStyle`);
+				args.push(`-DCMAKE_VS_GLOBALS=CLToolExe=cl.exe;CLToolPath=${clDir};TrackFileAccess=false;UseMultiToolTask=true`);
 			} else {
 				args.push('-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache');
 			}

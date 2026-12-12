@@ -155,7 +155,7 @@ await new Command()
 		await Deno.copyFile(join(onnxruntimeRoot, 'LICENSE'), join(pkg, 'licenses', 'onnxruntime-LICENSE.txt'));
 		await Deno.copyFile(join(onnxruntimeRoot, 'ThirdPartyNotices.txt'), join(pkg, 'licenses', 'onnxruntime-ThirdPartyNotices.txt'));
 		if (options.webgpu) {
-			const dawnLicense = join(root, 'build', 'onnxruntime', '_deps', 'dawn-src', 'LICENSE');
+			const dawnLicense = join(root, 'build', '_deps', 'dawn-src', 'LICENSE');
 			if (await exists(dawnLicense)) {
 				await Deno.copyFile(dawnLicense, join(pkg, 'licenses', 'dawn-LICENSE.txt'));
 			} else {

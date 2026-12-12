@@ -10,6 +10,10 @@ on:
       targets:
         description: "Comma-separated names from targets.json, or 'all' (all but experimental ones)"
         default: all
+      ccache-log:
+        description: "Log every ccache call and print why calls are uncacheable"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -89,6 +93,8 @@ jobs:
         with:
           deno-version: v2.x
       - name: Build
+        env:
+          CCACHE_LOGFILE: ${{ inputs.ccache-log && format('{0}/ccache.log', runner.temp) || '' }}
         run: deno run -A src/build.ts -t ${{ matrix.target }} -n ${{ matrix.name }} ${{ matrix.args }}
       - name: Attest
         if: github.event_name == 'push'
@@ -100,6 +106,19 @@ jobs:
           name: onnxruntime-${{ matrix.name }}
           path: dist/onnxruntime-${{ matrix.name }}.tgz
           if-no-files-found: error
+      - name: Why ccache could not cache
+        if: always() && inputs.ccache-log
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/ccache.log"
+          ls -la "$log"
+          grep -iE "unsupported|precompiled|pch" "$log" | sed -E 's/^\[[^]]*\] //' | sort | uniq -c | sort -rn | head -60
+          gzip -k "$log"
+      - if: always() && inputs.ccache-log
+        uses: actions/upload-artifact@v5
+        with:
+          name: ccache-log-${{ matrix.name }}
+          path: ${{ runner.temp }}/ccache.log.gz
 
   # Each build saves a new cache entry; keep only the newest per target so they fit in 10 GB.
   prune-caches:

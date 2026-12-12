@@ -142,6 +142,7 @@ await new Command()
 			args.push('-G', 'Ninja');
 		}
 
+		console.log((await $`cmake --version`.text()).split('\n')[0]);
 		const buildConfig = options.debug ? 'Debug' : 'Release';
 		const installDir = join(root, 'artifact', 'onnxruntime');
 		await $`cmake -S ${join(root, 'src', 'static-build')} -B build -D CMAKE_BUILD_TYPE=${buildConfig} -DCMAKE_CONFIGURATION_TYPES=${buildConfig} -DCMAKE_INSTALL_PREFIX=${installDir} -DONNXRUNTIME_SOURCE_DIR=${onnxruntimeRoot} --compile-no-warning-as-error ${args}`

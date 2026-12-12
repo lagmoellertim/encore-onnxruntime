@@ -56,14 +56,6 @@ jobs:
       - name: Install Ninja
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build
-      - name: Pin CMake 3.31.6
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          # CMake 4 breaks some of ONNX Runtime's dependencies (https://github.com/actions/runner-images/issues/11926)
-          curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz | tar -xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/cmake-3.31.6-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"
-          command -v ninja >/dev/null || brew install ninja
       - name: Remove Strawberry patch.exe
         if: runner.os == 'Windows'
         run: if (Test-Path C:/Strawberry/c/bin/patch.exe) { del C:/Strawberry/c/bin/patch.exe }
@@ -80,6 +72,15 @@ jobs:
           install: binary
           # seven builds share the repository's 10 GB Actions cache
           max-size: 1200M
+      # After the ccache step: it puts /usr/local/bin (Homebrew's CMake 4 on Intel) first on PATH.
+      - name: Pin CMake 3.31.6
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # CMake 4 breaks some of ONNX Runtime's dependencies (https://github.com/actions/runner-images/issues/11926)
+          curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/cmake-3.31.6-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+          command -v ninja >/dev/null || brew install ninja
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

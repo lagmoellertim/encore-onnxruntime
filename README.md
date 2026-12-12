@@ -48,8 +48,10 @@ ONNX Runtime 1.31).
 
 Every build uses ccache, kept in the GitHub Actions cache per build name (1.2 GB each, inside the
 repository's 10 GB), so a rebuild after a small change mostly reuses the previous objects; a failed
-build still saves what it compiled. Windows builds use Ninja with MSVC from a developer prompt
+build still saves what it compiled. Windows x64 builds use Ninja with MSVC from a developer prompt
 (not MSBuild, which can't take a compiler launcher) and embed debug info in the objects.
+Windows ARM64 stays on MSBuild and uncached: with Ninja, KleidiAI's CMake passes `/arch:armv8.2`
+to `armasm64`, which rejects it.
 
 ## Experimental builds
 

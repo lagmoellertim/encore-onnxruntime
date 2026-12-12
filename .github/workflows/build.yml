@@ -70,8 +70,12 @@ jobs:
           key: ${{ matrix.name }}
           # ccache's own checked binary: Homebrew builds it from source on Intel macOS
           install: binary
-          # seven builds share the repository's 10 GB Actions cache
-          max-size: 1200M
+          # The repository's Actions cache holds 10 GB. A Windows build's objects need about
+          # 3 GB (at 1.2 GB ccache evicted during the build and the next run missed);
+          # the others need under 200 MB. The prune job keeps one cache per target.
+          max-size: ${{ runner.os == 'Windows' && '3G' || '500M' }}
+          # prints why calls are uncacheable
+          verbose: 2
       # After the ccache step: it puts /usr/local/bin (Homebrew's CMake 4 on Intel) first on PATH.
       - name: Pin CMake 3.31.6
         if: runner.os == 'macOS'
@@ -96,6 +100,23 @@ jobs:
           name: onnxruntime-${{ matrix.name }}
           path: dist/onnxruntime-${{ matrix.name }}.tgz
           if-no-files-found: error
+
+  # Each build saves a new cache entry; keep only the newest per target so they fit in 10 GB.
+  prune-caches:
+    if: always()
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh cache list --limit 100 --json id,key,createdAt \
+            | jq -r 'map(select(.key | startswith("ccache-")) | .name = (.key | sub("-[0-9]{4}-[0-9]{2}-[0-9]{2}T.*$"; "")))
+                     | group_by(.name)[] | sort_by(.createdAt) | .[:-1][] | "\(.id) \(.key)"' \
+            | while read -r id key; do echo "delete $key"; gh cache delete "$id"; done
 
   release:
     if: github.event_name == 'push'

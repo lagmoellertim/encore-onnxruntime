@@ -67,6 +67,12 @@ jobs:
       - name: Remove Strawberry patch.exe
         if: runner.os == 'Windows'
         run: if (Test-Path C:/Strawberry/c/bin/patch.exe) { del C:/Strawberry/c/bin/patch.exe }
+      - name: Compiler cache
+        if: runner.os != 'Windows'
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ matrix.name }}
+          max-size: 1500M
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

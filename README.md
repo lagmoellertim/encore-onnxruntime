@@ -12,7 +12,7 @@ targets, with the same version, patches and Dawn revision everywhere:
 | `x86_64-unknown-linux-gnu` | CPU, WebGPU (Vulkan) | `ubuntu-24.04` |
 | `aarch64-unknown-linux-gnu` | CPU, WebGPU (Vulkan) | `ubuntu-24.04-arm` |
 
-macOS builds target macOS 13. x86_64 builds don't force AVX2 (ONNX Runtime's MLAS picks its
+macOS builds target macOS 13.4 (ONNX Runtime's WebGPU code needs `std::to_chars` for floats, which macOS has from 13.3). x86_64 builds don't force AVX2 (ONNX Runtime's MLAS picks its
 kernels at run time), so they run on older CPUs too.
 
 ## Using a build
@@ -43,6 +43,12 @@ ONNX Runtime 1.31).
 - **Locally:** `deno run -A src/build.ts -t aarch64-apple-darwin -A aarch64 -N --webgpu --coreml`
   (about 15 GB of disk while building). See `targets.json` for the
   other targets' arguments.
+
+## Caching
+
+macOS and Linux builds use ccache, kept in the GitHub Actions cache per build name, so a rebuild
+after a small change mostly reuses the previous objects. Windows builds use MSBuild, which can't
+take a compiler launcher, and always build from scratch.
 
 ## Experimental builds
 

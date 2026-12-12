@@ -1,0 +1,14 @@
+<!--
+  MSBuild reads this for every project under the repository, after the project's own settings.
+  Without a /Z flag in CMake's flags, MSBuild's own default for a C++ project is /Zi (debug info
+  in a shared PDB), which ccache can't cache: 922 of 2844 compiler calls in a Windows build.
+  Release builds here carry no debug info (debug info in every object, /Z7, makes the bundled
+  library pass lib.exe's 4 GB limit).
+-->
+<Project>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <DebugInformationFormat>None</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

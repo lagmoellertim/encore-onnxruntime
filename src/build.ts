@@ -80,7 +80,10 @@ await new Command()
 			args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
 			args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
 			// No debug info (ONNX Runtime's default for Release): a shared PDB would defeat ccache, and
-			// debug info in every object makes the bundled library pass lib.exe's 4 GB limit.
+			// debug info in every object makes the bundled library pass lib.exe's 4 GB limit. MSBuild
+			// would still add /Zi by default; Directory.Build.targets turns that off.
+			// No precompiled headers: ccache can't cache the files that use them (236 calls).
+			args.push('-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON');
 			if (options.arch === 'aarch64' && hostArch !== 'arm64') {
 				args.push('-Donnxruntime_CROSS_COMPILING=ON');
 				compilerFlags.push('-D_SILENCE_ALL_CXX23_DEPRECATION_WARNINGS');

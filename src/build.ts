@@ -75,16 +75,12 @@ await new Command()
 			env.CC = 'clang-21';
 			env.CXX = 'clang++-21';
 		} else if (platform === 'win32') {
-			if (options.ninja) {
-				// Ninja with MSVC from a developer prompt (CI: ilammy/msvc-dev-cmd), so ccache can wrap cl.
-				env.CC = 'cl';
-				env.CXX = 'cl';
-				// Debug info in the objects, not a shared PDB, which ccache can't cache.
-				args.push('-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded');
-			} else {
-				args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
-				args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
-			}
+			// Visual Studio's generator on both architectures: with Ninja, KleidiAI's .S files reach
+			// armasm64 unpreprocessed (and with /arch:armv8.2, which it rejects).
+			args.push('-G', options.vs2026 ? 'Visual Studio 18 2026' : 'Visual Studio 17 2022');
+			args.push('-A', options.arch === 'aarch64' ? 'ARM64' : 'x64');
+			// Debug info in the objects, not a shared PDB, which ccache can't cache.
+			args.push('-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded');
 			if (options.arch === 'aarch64' && hostArch !== 'arm64') {
 				args.push('-Donnxruntime_CROSS_COMPILING=ON');
 				compilerFlags.push('-D_SILENCE_ALL_CXX23_DEPRECATION_WARNINGS');
@@ -123,17 +119,26 @@ await new Command()
 		// No global AVX2 (pyke builds with -march=x86-64-v3 / /arch:AVX2): MLAS picks AVX2 and
 		// AVX-512 kernels at run time, and the rest of the build stays runnable on older x86_64 CPUs.
 
-		// ccache when it is installed (CI sets it up). MSBuild can't use a compiler launcher, so on
-		// Windows only with Ninja.
-		if ((platform !== 'win32' || options.ninja) && (await $`ccache --version`.quiet().noThrow()).code === 0) {
-			args.push('-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache');
+		// ccache when it is installed (CI sets it up).
+		if ((await $`ccache --version`.quiet().noThrow()).code === 0) {
+			if (platform === 'win32') {
+				// MSBuild takes no compiler launcher: give it ccache named cl.exe as its compiler, which
+				// runs the real cl.exe from PATH (https://github.com/ccache/ccache/wiki/MS-Visual-Studio).
+				const ccache = (await $`where.exe ccache`.text()).split(/\r?\n/)[0].trim();
+				const clDir = join(root, 'artifact', 'ccache-cl');
+				await Deno.mkdir(clDir, { recursive: true });
+				await Deno.copyFile(ccache, join(clDir, 'cl.exe'));
+				args.push(`-DCMAKE_VS_GLOBALS=CLToolExe=cl.exe;CLToolPath=${clDir};TrackFileAccess=false;UseMultiToolTask=true;DebugInformationFormat=OldStyle`);
+			} else {
+				args.push('-DCMAKE_C_COMPILER_LAUNCHER=ccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=ccache');
+			}
 		}
 
 		if (compilerFlags.length > 0) {
 			args.push(`-DCMAKE_C_FLAGS=${compilerFlags.join(' ')}`);
 			args.push(`-DCMAKE_CXX_FLAGS=${compilerFlags.join(' ')}`);
 		}
-		if (options.ninja) {
+		if (options.ninja && platform !== 'win32') {
 			args.push('-G', 'Ninja');
 		}
 
